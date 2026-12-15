@@ -1,14 +1,19 @@
 #!/usr/bin/env bash
-# 一键安装 iap2loc 到 iPhone
+# 用免费 Apple ID 给 iap2loc 签名并安装到 iPhone
 # 用法：bash install.sh [ipa路径]
+# 环境变量：
+#   ALTSERVER_ANISETTE_SERVER  默认 https://new.ani.sidestore.io
+#   ALTSERVER_ANISETTE_PROTOCOL 默认 v3
+# 重要：失败一次就停。反复登录失败会让 Apple 锁定账号。
 set -uo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 IPA="${1:-$HERE/iap2loc.ipa}"
 LOG="${LOG:-$HERE/install.log}"
+ALTSERVER="${ALTSERVER:-$HERE/AltServer-ng}"
 
 export ALTSERVER_ANISETTE_SERVER="${ALTSERVER_ANISETTE_SERVER:-https://new.ani.sidestore.io}"
-export ALTSERVER_ANISETTE_PROTOCOL="v3"
+export ALTSERVER_ANISETTE_PROTOCOL="${ALTSERVER_ANISETTE_PROTOCOL:-v3}"
 
 echo "=============================================="
 echo " iap2loc 安装器（免费签名，7 天有效）"
@@ -17,7 +22,7 @@ echo "=============================================="
 echo
 
 # ---------- 前置检查 ----------
-[ -x "$HERE/AltServer-ng" ] || { echo "!! 找不到 AltServer-ng：$HERE/AltServer-ng"; exit 1; }
+[ -x "$ALTSERVER" ] || { echo "!! 找不到 AltServer：$ALTSERVER"; exit 1; }
 [ -f "$IPA" ] || { echo "!! 找不到 IPA：$IPA"; exit 1; }
 
 if ! command -v idevice_id &>/dev/null; then
@@ -30,7 +35,7 @@ UDID="$(idevice_id -l 2>/dev/null | head -1)"
 
 echo "设备 UDID : $UDID"
 echo "IPA       : $(basename "$IPA")"
-echo "AltServer : $HERE/AltServer-ng"
+echo "AltServer : $ALTSERVER"
 echo "anisette  : $ALTSERVER_ANISETTE_SERVER"
 echo
 
@@ -73,9 +78,13 @@ echo "验证码有效期约 2 分钟。"
 echo
 
 # ---------- 执行 ----------
-"$HERE/AltServer-ng" -u "$UDID" -a "$APPLEID" -p "$PASS" "$IPA" 2>&1 | tee "$LOG"
-rc=${PIPESTATUS[0]}
+# 用环境变量传密码，避免密码出现在 ps / /proc 进程列表中
+export ALTSERVER_PASSWORD="$PASS"
 unset PASS
+
+"$ALTSERVER" -u "$UDID" -a "$APPLEID" -p "$ALTSERVER_PASSWORD" "$IPA" 2>&1 | tee "$LOG"
+rc=${PIPESTATUS[0]}
+unset ALTSERVER_PASSWORD
 
 echo
 if [ "$rc" -ne 0 ] || grep -qi "Could not install" "$LOG"; then

@@ -29,6 +29,16 @@
 
 ---
 
+## 平台要求
+
+- **Linux x86_64**（AltServer-Linux-NG 暂无 ARM64 构建）
+- libimobiledevice（`idevice_id` / `ideviceinfo`）
+- iPhone 通过 USB 连接电脑
+
+> macOS 用户请使用 AltServer 官方版；Windows/macOS/Android 用户可直接用 iap2loc 蓝牙客户端，无需侧载。
+
+---
+
 ## 一键构建
 
 ```bash
@@ -37,7 +47,7 @@ cd iphone-health-unlock
 bash setup.sh
 ```
 
-`setup.sh` 会自动完成：创建 Python 虚拟环境 → 安装 libimobiledevice → 下载 AltServer-ng 和 iap2loc.ipa → 签名安装到 iPhone。
+`setup.sh` 会自动完成：平台检查 → 安装 libimobiledevice → 下载 AltServer-ng 和 iap2loc.ipa → 签名安装到 iPhone。
 
 ## 操作流程
 
@@ -114,4 +124,4 @@ bash setup.sh
 
 ## 免责声明
 
-本项目仅用于个人设备功能解锁，不涉及越狱、不修改系统文件、不绕过 Apple 安全机制。使用者需自行评估风险，遵守当地法律法规。
+本项目通过 iap2loc 的 bundled 版内置 MFi 认证身份，在 iPhone 本机模拟配件定位源，使健康功能接受该定位来源。这不涉及越狱、不修改系统文件，但利用了 Apple 对外接 GPS 配件的信任机制。使用者需自行评估风险，遵守当地法律法规。
