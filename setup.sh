@@ -3,6 +3,7 @@
 # 用法：bash setup.sh
 set -euo pipefail
 
+HERE="$(cd "$(dirname "$0")" && pwd)"
 IPHONE_DIR="${HOME}/iphone"
 SIDELOAD_DIR="$IPHONE_DIR/projects/sideload"
 VENV="$IPHONE_DIR/tools/venv"
@@ -10,6 +11,21 @@ VENV="$IPHONE_DIR/tools/venv"
 echo "=============================================="
 echo " iPhone 健康功能解锁 — 一键构建"
 echo "=============================================="
+echo
+
+# ---------- 代理检测（下载 GitHub 时可能需要） ----------
+PROXY=""
+for p in 7891 7890 7897 10809; do
+  if (exec 3<>/dev/tcp/127.0.0.1/$p) 2>/dev/null; then
+    PROXY="http://127.0.0.1:$p"
+    break
+  fi
+done
+if [ -n "$PROXY" ]; then
+  export HTTPS_PROXY="$PROXY" HTTP_PROXY="$PROXY"
+  export NO_PROXY="127.0.0.1,localhost" no_proxy="127.0.0.1,localhost"
+  echo "检测到代理：$PROXY"
+fi
 echo
 
 # ---------- 1. 创建目录 ----------
@@ -35,7 +51,7 @@ fi
 # ---------- 4. 下载工具 ----------
 echo "[3/4] 下载工具..."
 if [ ! -x "$SIDELOAD_DIR/AltServer-ng" ]; then
-  curl -L -o AltServer-ng \
+  curl -L --retry 3 -o AltServer-ng \
     https://github.com/jaakkopalvaila/AltServer-Linux/releases/download/ng-2026-11-05/AltServer-x86_64
   chmod +x AltServer-ng
   echo "  AltServer-ng 已下载"
@@ -44,12 +60,16 @@ else
 fi
 
 if [ ! -f "$SIDELOAD_DIR/iap2loc.ipa" ]; then
-  curl -L -o iap2loc.ipa \
+  curl -L --retry 3 -o iap2loc.ipa \
     https://github.com/D1ngtalk/iap2loc/releases/download/v0.2.4/iap2loc-ios-bundled.ipa
   echo "  iap2loc.ipa 已下载"
 else
   echo "  iap2loc.ipa 已存在"
 fi
+
+# 复制安装脚本到 sideload 目录
+cp "$HERE/install.sh" "$SIDELOAD_DIR/install.sh"
+chmod +x "$SIDELOAD_DIR/install.sh"
 
 # ---------- 5. 安装 iap2loc ----------
 echo "[4/4] 安装 iap2loc 到 iPhone..."
